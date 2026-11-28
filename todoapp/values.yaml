@@ -1,0 +1,26 @@
+replicaCount: 2
+
+image:
+  repository: todoapp
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+  portName: http
+
+app:
+  SECRET_KEY: "change-me-demo-secret-key-1234567890"
+  DB_NAME: app_db
+  DB_USER: app_user
+  DB_PASSWORD: "1234"
+  DB_HOST: mysql-0.mysql.mysql.svc.cluster.local
+
+serviceMonitor:
+  enabled: true
+  labels: {}
+  interval: 10s
+  path: /metrics
+  port: http
