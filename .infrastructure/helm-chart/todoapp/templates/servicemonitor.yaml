@@ -1,0 +1,23 @@
+{{- if .Values.todoapp.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: todoapp-service-monitor
+  namespace: {{ .Values.todoapp.common.namespace }}
+  labels:
+    app: todoapp
+    {{- with .Values.todoapp.serviceMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      app: todoapp
+  namespaceSelector:
+    matchNames:
+      - {{ .Values.todoapp.common.namespace }}
+  endpoints:
+    - port: {{ .Values.todoapp.serviceMonitor.port }}
+      path: {{ .Values.todoapp.serviceMonitor.path }}
+      interval: {{ .Values.todoapp.serviceMonitor.interval }}
+{{- end }}
