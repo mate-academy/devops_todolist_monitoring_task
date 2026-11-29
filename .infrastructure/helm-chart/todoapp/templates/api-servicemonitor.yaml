@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: api-service-monitor
+  labels:
+    app: prometheus
+    release: prometheus        # Prometheus знайде цей ServiceMonitor
+spec:
+  jobLabel: job                # ім'я job візьметься з мітки job служби, тобто node-api
+  endpoints:
+    - interval: 30s
+      port: web                # назва порту в api-service
+      path: /swagger-stats/metrics
+  selector:
+    matchLabels:
+      app: api                 # мітка з api-service (підходить і job: node-api)
