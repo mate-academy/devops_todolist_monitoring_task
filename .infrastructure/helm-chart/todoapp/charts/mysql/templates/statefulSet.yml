@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Chart.Name }}-statefulset
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app: mysql
+  replicas: {{ .Values.replicas }}
+  serviceName: {{ .Chart.Name }}
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+      - name: mysql
+        image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+        env:
+        {{ range $key, $value := .Values.secrets }}
+        - name: {{ $key }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ $.Chart.Name }}-secrets
+              key: {{ $key }}
+        {{- end }}
+        - name: MYSQL_DATABASE
+          value: app_db
+        ports:
+        - name: mysql
+          containerPort: 3306
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/mysql
+          subPath: mysql
+        - name: config-map
+          mountPath: /docker-entrypoint-initdb.d
+        resources:
+          requests:
+            cpu: {{ .Values.resources.requests.cpu }}
+            memory: {{ .Values.resources.requests.memory }}
+          limits:
+            cpu: {{ .Values.resources.limits.cpu }}
+            memory: {{ .Values.resources.limits.memory }}
+        livenessProbe:
+          exec:
+            command: ["mysqladmin", "ping"]
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+        readinessProbe:
+          exec:
+            command: ["mysqladmin", "ping"]
+          initialDelaySeconds: 5
+          periodSeconds: 2
+          timeoutSeconds: 1
+      volumes:
+      - name: config-map
+        configMap:
+          name: {{ .Chart.Name }}
+      tolerations:
+      - key: {{ .Values.toleration.key | quote }}
+        operator: {{ .Values.toleration.operator | quote }}
+        value: {{ .Values.toleration.value | quote }}
+        effect: {{ .Values.toleration.effect | quote }}
+      affinity:
+        podAntiAffinity:
+          {{ .Values.podAntiAffinity.mode }}:
+          - labelSelector:
+              matchExpressions:
+              - key: {{ .Values.podAntiAffinity.key | quote }}
+                operator: {{ .Values.podAntiAffinity.operator }}
+                values:
+                - {{ .Values.podAntiAffinity.value | quote }}
+            topologyKey: {{ .Values.podAntiAffinity.topologyKey | quote }}
+        nodeAffinity:
+          {{ .Values.affinity.mode }}:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: {{ .Values.affinity.key | quote }}
+                operator: {{ .Values.affinity.operator }}
+                values:
+                - {{ .Values.affinity.value | quote }}
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: {{ .Values.storage }}
