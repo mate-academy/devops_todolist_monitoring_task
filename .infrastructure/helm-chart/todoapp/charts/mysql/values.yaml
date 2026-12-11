@@ -1,0 +1,33 @@
+namespace: mysql
+replicas: 2
+image:
+  repository: mysql
+  tag: "8.0"
+secrets:
+  MYSQL_ROOT_PASSWORD: MTIzNA==
+  MYSQL_USER: YXBwX3VzZXI=
+  MYSQL_PASSWORD: MTIzNA==
+storage: 2Gi
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: 1000m
+    memory: 2Gi
+toleration:
+  key: app
+  operator: Equal
+  value: mysql
+  effect: NoSchedule
+affinity:
+  mode: requiredDuringSchedulingIgnoredDuringExecution
+  key: app
+  operator: In
+  value: mysql
+podAntiAffinity:
+  mode: requiredDuringSchedulingIgnoredDuringExecution
+  key: app
+  operator: In
+  value: mysql
+  topologyKey: kubernetes.io/hostname
