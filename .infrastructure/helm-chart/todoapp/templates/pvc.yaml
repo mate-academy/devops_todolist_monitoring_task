@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "todoapp.fullname" . }}-pvc
+  namespace: {{ .Values.namespace }}
+spec:
+  volumeName: {{ include "todoapp.fullname" . }}-pv
+  storageClassName: standard
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: {{ .Values.pvc.storage }}
