@@ -1,0 +1,6 @@
+
+venv/
+kube-prometheus-stack/
+__pycache__/
+*.pyc
+.DS_Store
