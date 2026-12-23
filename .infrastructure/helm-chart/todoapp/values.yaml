@@ -1,0 +1,55 @@
+appName: todoapp
+podLabel: todoapp-monitoring
+
+replicaCount: 1
+
+image:
+  repository: todoapp
+  tag: "monitoring"
+  pullPolicy: IfNotPresent
+
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 8080
+  portName: http
+
+serviceAccountName: todoapp-sa
+
+configMapName: todoapp-configmap
+secretName: todoapp-secret
+pvcName: todoapp-pvc
+
+resources:
+  requests:
+    memory: "256Mi"
+    cpu: "150m"
+  limits:
+    memory: "256Mi"
+    cpu: "150m"
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 1
+
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 1
+        preference:
+          matchExpressions:
+            - key: app
+              operator: In
+              values:
+                - kube2py
+
+serviceMonitor:
+  enabled: true
+  labels:
+    release: prometheus
+  interval: 10s
+  path: /metrics
+  port: http
