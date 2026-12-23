@@ -4,12 +4,12 @@ metadata:
   name: todoapp-service-monitor
   namespace: todoapp
   labels:
-    release: kube-prometheus-stack
+    release: prometheus
 spec:
   selector:
     matchLabels:
       app: todoapp
-    endpoints:
-      - port: http
-        path: /metrics
-        interval: 10s
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 10s

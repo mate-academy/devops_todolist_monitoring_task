@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-deployment
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    {{- toYaml .Values.strategy | nindent 4 }}
+  selector:
+    matchLabels:
+      app: {{ .Values.podLabel }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.podLabel }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccountName }}
+      containers:
+        - name: todoapp
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: app-secrets-volume
+              mountPath: /app/secrets
+              readOnly: true
+            - name: app-config-volume
+              mountPath: /app/configs
+              readOnly: true
+
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+
+          env:
+            - name: PYTHONUNBUFFERED
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .Values.configMapName }}
+                  key: PYTHONUNBUFFERED
+
+            {{- range list "SECRET_KEY" "DB_NAME" "DB_USER" "DB_PASSWORD" "DB_HOST" }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.secretName }}
+                  key: {{ . }}
+            {{- end }}
+
+          ports:
+            - name: {{ .Values.service.portName }}
+              containerPort: {{ .Values.containerPort }}
+
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: {{ .Values.containerPort }}
+            initialDelaySeconds: 60
+            periodSeconds: 5
+
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: {{ .Values.containerPort }}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.pvcName }}
+
+        - name: app-secrets-volume
+          secret:
+            secretName: {{ .Values.secretName }}
+
+        - name: app-config-volume
+          configMap:
+            name: {{ .Values.configMapName }}
+
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
