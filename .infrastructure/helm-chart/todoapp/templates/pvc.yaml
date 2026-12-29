@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Chart.Name }}-pvc
+  namespace: {{ .Chart.Name }}-{{ .Values.namespace }}
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: {{ .Values.pv.storageClassName }}
+  volumeName: {{ .Chart.Name }}-pv
+  resources:
+    requests:
+      storage: {{ .Values.pvc.storage }}

@@ -1,0 +1,65 @@
+# Namespace of the application resources
+namespace: ns
+
+image:
+  repository: todoapp
+  tag: "metrics"
+
+# Every key becomes a key of the Secret and an environment variable of the container
+secrets:
+  SECRET_KEY: change-me-django-secret-key
+  DB_NAME: app_db
+  DB_USER: todo_user
+  DB_PASSWORD: todopass123
+  # <statefulset>-0.<headless service>.<mysql namespace>.svc.cluster.local
+  DB_HOST: mysql-statefulset-0.mysql-service.mysql-ns.svc.cluster.local
+
+resources:
+  requests:
+    memory: 256Mi
+    cpu: 150m
+  limits:
+    memory: 256Mi
+    cpu: 150m
+
+rollingUpdate:
+  maxSurge: 1
+  maxUnavailable: 1
+
+# Preferred node affinity of the Deployment
+nodeAffinity:
+  key: app
+  values:
+    - todoapp
+
+hpa:
+  minReplicas: 2
+  maxReplicas: 5
+  averageCpuUtilization: 70
+  averageMemoryUtilization: 80
+
+pv:
+  capacity: 1Gi
+  hostPath: /mnt/data
+  storageClassName: standard
+
+pvc:
+  storage: 1Gi
+
+serviceAccount:
+  name: secrets-reader
+
+service:
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: true
+
+serviceMonitor:
+  enabled: true
+  labels:
+    release: kube-prometheus-stack
+  interval: 10s
+  path: /metrics
+  port: http
